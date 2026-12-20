@@ -22,7 +22,8 @@ import {
   Landmark,
   ShieldCheck,
   ChevronRight,
-  AlertCircle
+  AlertCircle,
+  FileSpreadsheet
 } from 'lucide-react';
 import RecentTransactions from '../components/RecentTransactions';
 import BudgetAlerts from '../components/BudgetAlerts';
@@ -156,6 +157,14 @@ export const Dashboard: React.FC = () => {
             >
               <PlusCircle className="w-4 h-4" />
               <span>Add Transaction</span>
+            </Link>
+
+            <Link
+              to="/statements"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-border-custom bg-card-custom hover:bg-border-custom/40 text-text-custom text-xs font-semibold transition-all active:scale-95"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-amber-600" />
+              <span>Statement OCR</span>
             </Link>
 
             <button

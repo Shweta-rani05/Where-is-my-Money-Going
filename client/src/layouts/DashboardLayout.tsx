@@ -14,7 +14,7 @@ import {
   Bot,
   Landmark,
   Target,
-  FileSpreadsheet
+  Repeat
 } from 'lucide-react';
 
 export const DashboardLayout: React.FC = () => {
@@ -47,12 +47,14 @@ export const DashboardLayout: React.FC = () => {
     navigate('/login');
   };
 
+  // Nav Links aligned strictly by user priority:
+  // Overview -> Transactions -> Statement OCR (Centerpiece) -> Investments -> Budgets -> Credit Score
   const navLinks = [
     { name: 'Overview', path: '/' },
     { name: 'Transactions', path: '/transactions' },
-    { name: 'Budgets', path: '/budgets' },
+    { name: 'Statement OCR', path: '/statements' },
     { name: 'Investments', path: '/investments', badge: 'Live' },
-    { name: 'Recurring', path: '/recurring' },
+    { name: 'Budgets', path: '/budgets' },
     { name: 'Credit Score', path: '/credit-score' }
   ];
 
@@ -60,9 +62,9 @@ export const DashboardLayout: React.FC = () => {
     {
       group: 'Accounts & Planning',
       links: [
+        { name: 'Recurring Bills', desc: 'Subscriptions & scheduled expenses', path: '/recurring', icon: Repeat },
         { name: 'Bank Feeds & Sync', desc: 'Direct banking integration', path: '/banks', icon: Landmark },
-        { name: 'Savings Goals', desc: 'Vault targets & timelines', path: '/goals', icon: Target },
-        { name: 'Statement OCR', desc: 'AI statement scanning', path: '/statements', icon: FileSpreadsheet }
+        { name: 'Savings Goals', desc: 'Vault targets & timelines', path: '/goals', icon: Target }
       ]
     },
     {
@@ -121,10 +123,16 @@ export const DashboardLayout: React.FC = () => {
               >
                 {({ isActive }) => (
                   <>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-1.5 whitespace-nowrap">
                       {link.name}
                       {link.badge && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-primary/10 text-primary border border-primary/20">
+                        <span
+                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full leading-none ${
+                            link.badge === 'AI'
+                              ? 'bg-amber-500/10 text-amber-700 border border-amber-500/25'
+                              : 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/25'
+                          }`}
+                        >
                           {link.badge}
                         </span>
                       )}
