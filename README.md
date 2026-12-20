@@ -9,7 +9,7 @@ An **AI-powered Personal Finance & Expense Tracking** application built with the
 If you want to test the application without creating a new account (and to help reduce the use of Google free tokens), please use the following test credentials to log in:
 
 * **Email:** `test1@gmail.com`
-* **Password:** `testtest`
+* **Password:** `test2test`
 
 ---
 
@@ -34,13 +34,14 @@ If you want to test the application without creating a new account (and to help 
 
 ### 📄 OCR Bank Statement Analyzer
 
-Upload **bank statements (PDFs or Images)** and automatically:
+Upload **bank statements (PDFs or Images)** — including **password-protected PDFs** — and automatically:
 
-* Extract transactions using OCR
-* Detect merchant names
-* Categorize expenses
+* Unlock encrypted bank statement PDFs via manual password input (processed strictly in RAM, never written to disk)
+* Validate file magic bytes & redact sensitive PII (emails, phone numbers, PAN/SSN, account numbers) before AI parsing
+* Extract transactions using OCR & Gemini 2.5 Flash
+* Detect merchant names & categorize expenses
 * Calculate total income & expenses
-* Import transactions into your dashboard
+* Deduplicate & import transactions into your dashboard
 
 ---
 
