@@ -22,10 +22,14 @@ export interface StatementUploadResponse {
 export const statementService = {
   /**
    * Upload a bank statement file (PDF, JPG, PNG) to be parsed and saved.
+   * Optionally accepts a PDF password to unlock password-protected bank statements.
    */
-  uploadStatement: async (file: File): Promise<StatementUploadResponse> => {
+  uploadStatement: async (file: File, password?: string): Promise<StatementUploadResponse> => {
     const formData = new FormData();
     formData.append('statement', file);
+    if (password && password.trim().length > 0) {
+      formData.append('password', password);
+    }
 
     const response = await api.post<StatementUploadResponse>('/statements/upload', formData, {
       headers: {

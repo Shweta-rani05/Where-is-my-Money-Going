@@ -10,9 +10,13 @@ import path from 'path';
 dotenv.config({ path: path.join(__dirname, '../.env'), override: true });
 
 import { connectDB } from './config/db';
+import { getJwtSecret } from './config/jwt';
 import apiRouter from './routes';
 import { notFound } from './middlewares/notFound';
 import { errorHandler } from './middlewares/errorHandler';
+
+// Fail fast on startup if required security configuration is missing in production
+getJwtSecret();
 
 const app = express();
 const port = process.env.PORT || 5000;

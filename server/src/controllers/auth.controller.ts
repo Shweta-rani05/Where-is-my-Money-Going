@@ -1,12 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User';
+import { getJwtSecret } from '../config/jwt';
 
 /**
  * Sign JWT tokens with user IDs.
  */
 const generateToken = (userId: string): string => {
-  const secret = process.env.JWT_SECRET || 'super_secret_dev_key_for_where_is_my_money_going';
+  const secret = getJwtSecret();
   const expiresIn = (process.env.JWT_EXPIRES_IN || '7d') as any;
   return jwt.sign({ id: userId }, secret, { expiresIn });
 };

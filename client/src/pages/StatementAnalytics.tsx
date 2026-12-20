@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { UploadCloud, FileText, CheckCircle2, AlertCircle, ArrowRight, Home, ShoppingBag, Utensils, Plane, Car, Zap, Heart, GraduationCap, CircleDollarSign } from 'lucide-react';
+import { UploadCloud, FileText, CheckCircle2, AlertCircle, ArrowRight, Home, ShoppingBag, Utensils, Plane, Car, Zap, Heart, GraduationCap, CircleDollarSign, Lock, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { statementService, type ParsedTransaction } from '../services/statement.service';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
@@ -85,6 +85,10 @@ const renderCustomizedLabel = (props: any) => {
 
 export const StatementAnalytics: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
+  const [pdfPassword, setPdfPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [isPasswordPromptOpen, setIsPasswordPromptOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   
@@ -103,6 +107,7 @@ export const StatementAnalytics: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -141,6 +146,9 @@ export const StatementAnalytics: React.FC = () => {
       return;
     }
     setFile(selectedFile);
+    setPdfPassword('');
+    setPasswordError(null);
+    setIsPasswordPromptOpen(false);
     setParsedData(null); // Reset previous results when a new file is selected
   };
 
@@ -148,10 +156,13 @@ export const StatementAnalytics: React.FC = () => {
     if (!file) return;
 
     setIsUploading(true);
-    const uploadToastId = toast.loading('Reading bank statement via AI... This may take a moment.');
+    setPasswordError(null);
+    const uploadToastId = toast.loading(
+      pdfPassword ? 'Unlocking & reading bank statement via AI...' : 'Reading bank statement via AI... This may take a moment.'
+    );
 
     try {
-      const response = await statementService.uploadStatement(file);
+      const response = await statementService.uploadStatement(file, pdfPassword);
       
       setParsedData({
         imported: response.data.imported,
@@ -161,8 +172,20 @@ export const StatementAnalytics: React.FC = () => {
       
       toast.success(response.message, { id: uploadToastId, duration: 5000 });
       setFile(null); // Clear the file input
+      setPdfPassword('');
+      setIsPasswordPromptOpen(false);
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to analyze the statement.', { id: uploadToastId });
+      const errorCode = error.response?.data?.code;
+      const errorMessage = error.response?.data?.message || 'Failed to analyze the statement.';
+
+      if (errorCode === 'PDF_PASSWORD_REQUIRED' || errorCode === 'PDF_INCORRECT_PASSWORD') {
+        setIsPasswordPromptOpen(true);
+        setPasswordError(errorMessage);
+        toast.error(errorMessage, { id: uploadToastId });
+        setTimeout(() => passwordInputRef.current?.focus(), 50);
+      } else {
+        toast.error(errorMessage, { id: uploadToastId });
+      }
     } finally {
       setIsUploading(false);
     }
@@ -229,25 +252,94 @@ export const StatementAnalytics: React.FC = () => {
         </p>
 
         {file ? (
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-4 w-full max-w-md">
             <div className="flex items-center gap-3 px-4 py-2 bg-background-custom border border-border-custom rounded-xl">
-              <FileText className="w-5 h-5 text-primary" />
+              <FileText className="w-5 h-5 text-primary flex-shrink-0" />
               <span className="text-sm font-semibold truncate max-w-[200px]">{file.name}</span>
-              <span className="text-xs text-text-muted">({(file.size / 1024 / 1024).toFixed(2)} MB)</span>
+              <span className="text-xs text-text-muted flex-shrink-0">({(file.size / 1024 / 1024).toFixed(2)} MB)</span>
             </div>
+
+            {file.type === 'application/pdf' && (
+              <div className="w-full space-y-2">
+                {!isPasswordPromptOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPasswordPromptOpen(true);
+                      setTimeout(() => passwordInputRef.current?.focus(), 50);
+                    }}
+                    className="mx-auto flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-primary transition-colors cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Is this PDF password-protected? Enter password</span>
+                  </button>
+                ) : (
+                  <div className="p-4 rounded-2xl border border-border-custom bg-background-custom/80 space-y-2 text-left">
+                    <label htmlFor="pdf-password" className="flex items-center gap-1.5 text-xs font-semibold text-text-custom">
+                      <Lock className="w-3.5 h-3.5 text-primary" />
+                      <span>PDF Unlock Password</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="pdf-password"
+                        ref={passwordInputRef}
+                        type={showPassword ? 'text' : 'password'}
+                        value={pdfPassword}
+                        onChange={(e) => {
+                          setPdfPassword(e.target.value);
+                          if (passwordError) setPasswordError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !isUploading) {
+                            e.preventDefault();
+                            handleUpload();
+                          }
+                        }}
+                        placeholder="Enter bank statement password"
+                        autoComplete="off"
+                        className={`w-full pr-10 pl-3.5 py-2.5 text-sm rounded-xl border bg-card-custom text-text-custom focus:outline-none focus:ring-2 transition-all ${
+                          passwordError
+                            ? 'border-rose-500 focus:ring-rose-500/20'
+                            : 'border-border-custom focus:border-primary focus:ring-primary/20'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-custom cursor-pointer"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    {passwordError ? (
+                      <p className="text-xs font-medium text-rose-600 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>{passwordError}</span>
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-text-muted">
+                        Used only in memory to unlock your statement for OCR parsing. Never stored.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             <button
               onClick={handleUpload}
               disabled={isUploading}
-              className="flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-bold shadow-md hover:bg-opacity-95 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-bold shadow-md hover:bg-opacity-95 transition-all disabled:opacity-50 cursor-pointer"
             >
               {isUploading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Analyzing with AI...
+                  {pdfPassword ? 'Unlocking & Analyzing...' : 'Analyzing with AI...'}
                 </>
               ) : (
                 <>
-                  Process Statement
+                  {pdfPassword ? 'Unlock & Process Statement' : 'Process Statement'}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

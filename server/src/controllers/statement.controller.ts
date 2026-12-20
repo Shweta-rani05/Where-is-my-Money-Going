@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import fs from 'fs';
-import { ocrService } from '../services/ocr.service';
+import { ocrService, PdfPasswordError } from '../services/ocr.service';
 import { llmService } from '../services/llm.service';
 import { duplicateService } from '../services/duplicate.service';
 import { Transaction } from '../models/Transaction';
@@ -20,26 +19,31 @@ export const uploadStatement = async (req: Request, res: Response, next: NextFun
       return;
     }
 
-    if (!req.file) {
+    if (!req.file || !req.file.buffer) {
       res.status(400).json({ status: 'fail', message: 'No file uploaded. Please upload a PDF or Image.' });
       return;
     }
 
+    const pdfPassword = typeof req.body?.password === 'string' && req.body.password.length > 0
+      ? req.body.password
+      : undefined;
+
     let extracted;
     try {
-      // Step 1: Extract content via OCR service
-      extracted = await ocrService.extractContent(req.file.path, req.file.mimetype);
+      // Step 1: Extract content via OCR service strictly in memory
+      extracted = await ocrService.extractContent(req.file.buffer, req.file.mimetype, pdfPassword);
     } catch (ocrError: any) {
-      // Clean up on OCR failure
-      fs.unlink(req.file.path, () => {});
+      if (ocrError instanceof PdfPasswordError) {
+        res.status(400).json({
+          status: 'fail',
+          code: ocrError.code,
+          message: ocrError.message
+        });
+        return;
+      }
       res.status(400).json({ status: 'fail', message: ocrError.message || 'OCR Extraction failed' });
       return;
     }
-
-    // Clean up: delete the temporary file after successful extraction
-    fs.unlink(req.file.path, (err) => {
-      if (err) console.error('[Cleanup] Failed to delete temp file:', err);
-    });
 
     if (!extracted || (extracted.type === 'text' && extracted.data.trim().length === 0)) {
       res.status(400).json({ status: 'fail', message: 'The uploaded document contains no readable text.' });
@@ -96,9 +100,6 @@ export const uploadStatement = async (req: Request, res: Response, next: NextFun
     });
 
   } catch (error) {
-    if (req.file && req.file.path) {
-      fs.unlink(req.file.path, () => {});
-    }
     next(error);
   }
 };

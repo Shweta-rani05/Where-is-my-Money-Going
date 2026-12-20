@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User';
+import { getJwtSecret } from '../config/jwt';
 
 interface DecodedToken {
   id: string;
@@ -29,7 +30,7 @@ export const protect = async (req: Request, res: Response, next: NextFunction): 
   }
 
   try {
-    const secret = process.env.JWT_SECRET || 'super_secret_dev_key_for_where_is_my_money_going';
+    const secret = getJwtSecret();
     const decoded = jwt.verify(token, secret) as DecodedToken;
 
     // Fetch user from DB, excluding the hashed password field
