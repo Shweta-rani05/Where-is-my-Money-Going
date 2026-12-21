@@ -105,8 +105,8 @@ export const Dashboard: React.FC = () => {
     budgetLimit: 0
   };
 
-  const netSavings = totals.savings;
-  const savingsRate = totals.income > 0 ? Math.round((totals.savings / totals.income) * 100) : 0;
+  const netCashflow = totals.income - totals.expenses;
+  const savingsRate = totals.income > 0 ? Math.round((netCashflow / totals.income) * 100) : 0;
 
   const categoryData = summary
     ? summary.categoryDistribution.map((item, index) => ({
@@ -140,8 +140,8 @@ export const Dashboard: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-numeric tabular-nums text-text-custom">
-              {formatAmount(netSavings)}
+            <h1 className={`text-3xl sm:text-4xl font-extrabold tracking-tight font-numeric tabular-nums ${netCashflow < 0 ? 'text-rose-600' : 'text-text-custom'}`}>
+              {formatAmount(netCashflow)}
             </h1>
 
             <p className="text-xs text-text-muted">

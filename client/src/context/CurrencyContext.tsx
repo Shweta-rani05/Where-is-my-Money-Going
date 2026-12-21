@@ -56,11 +56,12 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const formatAmount = (amountInINR: number, showDecimals = true): string => {
     const converted = convertFromINR(amountInINR);
-    const formatted = converted.toLocaleString(undefined, {
+    const isNegative = converted < 0;
+    const formatted = Math.abs(converted).toLocaleString(undefined, {
       minimumFractionDigits: showDecimals ? 2 : 0,
       maximumFractionDigits: showDecimals ? 2 : 0,
     });
-    return `${currencyInfo.symbol}${formatted}`;
+    return `${isNegative ? '-' : ''}${currencyInfo.symbol}${formatted}`;
   };
 
   return (
